@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12-Month Financial Schedule Tracker</title>
+<style>
+  :root {
+    --paper-bg: #f8fafc;
+    --card-border: #cbd5e1;
+    --ink-blue: #1e3a8a;
+    --ink-dark: #0f172a;
+    --grid-line: #94a3b8;
+    --checked-green: #15803d;
+    --checked-bg: #dcfce7;
+  }
+
+  body {
+    background-color: #0f172a;
+    color: var(--ink-dark);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 24px;
+    box-sizing: border-box;
+  }
+
+  .main-card {
+    background-color: var(--paper-bg);
+    width: 100%;
+    max-width: 720px;
+    border-radius: 16px;
+    padding: 32px;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .card-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .card-title {
+    font-size: 1.2rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #334155;
+    margin: 0;
+  }
+
+  /* Live Counter Bar */
+  .progress-card {
+    width: 100%;
+    background-color: #e2e8f0;
+    border-radius: 12px;
+    padding: 16px 20px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    border: 1px solid var(--grid-line);
+  }
+
+  .progress-labels {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--ink-dark);
+  }
+
+  .progress-bar-bg {
+    width: 100%;
+    height: 12px;
+    background-color: #cbd5e1;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background-color: var(--checked-green);
+    transition: width 0.3s ease;
+  }
+
+  /* Grid 1: Monthly Matrix */
+  .grid-matrix {
+    display: grid;
+    grid-template-columns: 90px repeat(5, 1fr);
+    border: 2px solid var(--ink-dark);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .cell {
+    border-right: 1px solid var(--grid-line);
+    border-bottom: 1px solid var(--grid-line);
+    padding: 10px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 56px;
+    position: relative;
+    user-select: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+
+  .cell:nth-child(6n) {
+    border-right: none;
+  }
+
+  .grid-matrix .row:last-child .cell {
+    border-bottom: none;
+  }
+
+  .header-cell {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--ink-dark);
+    background-color: #e2e8f0;
+    cursor: default;
+  }
+
+  /* Date Badge */
+  .date-badge {
+    border: 1.5px solid var(--ink-blue);
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--ink-blue);
+    margin-bottom: 4px;
+    transition: all 0.2s ease;
+  }
+
+  .amount-text {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--ink-blue);
+  }
+
+  /* Checkbox Styling */
+  .cell-checkbox {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 14px;
+    height: 14px;
+    accent-color: var(--checked-green);
+    cursor: pointer;
+  }
+
+  .cell.completed {
+    background-color: var(--checked-bg);
+  }
+
+  .cell.completed .date-badge {
+    background-color: var(--checked-green);
+    border-color: var(--checked-green);
+    color: #ffffff;
+  }
+
+  .cell.completed .amount-text {
+    color: var(--checked-green);
+    text-decoration: line-through;
+  }
+
+  /* Grid 2: Summary Block with Bracket */
+  .summary-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .summary-grid-container {
+    border: 2px solid var(--ink-dark);
+    border-radius: 12px;
+    overflow: hidden;
+    width: 100%;
+    max-width: 460px;
+  }
+
+  .summary-row {
+    display: grid;
+  }
+
+  .summary-row.top-row {
+    grid-template-columns: 90px 1fr 1fr;
+    border-bottom: 1.5px solid var(--ink-dark);
+  }
+
+  .summary-row.bottom-row {
+    grid-template-columns: 90px repeat(4, 1fr);
+  }
+
+  .summary-row .cell {
+    min-height: 60px;
+  }
+
+  .bracket-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .bracket-symbol {
+    font-size: 4.5rem;
+    font-weight: 300;
+    color: var(--ink-dark);
+    line-height: 1;
+  }
+
+  .total-callout {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: var(--ink-blue);
+  }
+</style>
+</head>
+<body>
+
+<div class="main-card">
+  <div class="card-header">
+    <h1 class="card-title">12-Month Financial Schedule Tracker</h1>
+    
+    <!-- Live Counter Header -->
+    <div class="progress-card">
+      <div class="progress-labels">
+        <span>Progress: <strong id="current-total">$0</strong></span>
+        <span>Goal: <strong id="max-target">$0</strong></span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Matrix: 12 Months vs. Pay Dates -->
+  <div class="grid-matrix">
+    
+    <!-- Aug 2026 -->
+    <div class="cell header-cell">Aug 2026</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">7</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">14</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">21</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">28</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell"></div>
+
+    <!-- Sept 2026 -->
+    <div class="cell header-cell">Sept 2026</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">4</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">11</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">18</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">25</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell"></div>
+
+    <!-- Oct 2026 -->
+    <div class="cell header-cell">Oct 2026</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">2</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">9</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">16</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">23</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">30</span>
+      <span class="amount-text">$250</span>
+    </div>
+
+    <!-- Nov 2026 -->
+    <div class="cell header-cell">Nov 2026</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">6</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">13</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">20</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">27</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell"></div>
+
+    <!-- Dec 2026 -->
+    <div class="cell header-cell">Dec 2026</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">4</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">11</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">18</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">25</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell"></div>
+
+    <!-- Jan 2027 -->
+    <div class="cell header-cell">Jan 2027</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">1</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">8</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">15</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">22</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">29</span>
+      <span class="amount-text">$250</span>
+    </div>
+
+    <!-- Feb 2027 -->
+    <div class="cell header-cell">Feb 2027</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">5</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">12</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">19</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">26</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell"></div>
+
+    <!-- Mar 2027 -->
+    <div class="cell header-cell">Mar 2027</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">5</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">12</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">19</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">26</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell"></div>
+
+    <!-- Apr 2027 -->
+    <div class="cell header-cell">Apr 2027</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">2</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">9</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">16</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">23</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">30</span>
+      <span class="amount-text">$250</span>
+    </div>
+
+    <!-- May 2027 -->
+    <div class="cell header-cell">May 2027</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">7</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">14</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">21</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">28</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell"></div>
+
+    <!-- Jun 2027 -->
+    <div class="cell header-cell">Jun 2027</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">4</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">11</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">18</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">25</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell"></div>
+
+    <!-- Jul 2027 -->
+    <div class="cell header-cell">Jul 2027</div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">2</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">9</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">16</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">23</span>
+      <span class="amount-text">$250</span>
+    </div>
+    <div class="cell" onclick="toggleCell(this)">
+      <input type="checkbox" class="cell-checkbox">
+      <span class="date-badge">30</span>
+      <span class="amount-text">$250</span>
+    </div>
+
+  </div>
+
+  <!-- Bottom Block: Source Grid + Bracket Total -->
+  <div class="summary-wrapper">
+    <div class="summary-grid-container">
+      <!-- W2 Row -->
+      <div class="summary-row top-row">
+        <div class="cell header-cell">W2</div>
+        <div class="cell" onclick="toggleCell(this)">
+          <input type="checkbox" class="cell-checkbox">
+          <span class="amount-text">$500</span>
+        </div>
+        <div class="cell" onclick="toggleCell(this)">
+          <input type="checkbox" class="cell-checkbox">
+          <span class="amount-text">$500</span>
+        </div>
+      </div>
+      <!-- Prediction Row -->
+      <div class="summary-row bottom-row">
+        <div class="cell header-cell">Prediction</div>
+        <div class="cell" onclick="toggleCell(this)">
+          <input type="checkbox" class="cell-checkbox">
+          <span class="amount-text">$500</span>
+        </div>
+        <div class="cell" onclick="toggleCell(this)">
+          <input type="checkbox" class="cell-checkbox">
+          <span class="amount-text">$500</span>
+        </div>
+        <div class="cell" onclick="toggleCell(this)">
+          <input type="checkbox" class="cell-checkbox">
+          <span class="amount-text">$250</span>
+        </div>
+        <div class="cell" onclick="toggleCell(this)">
+          <input type="checkbox" class="cell-checkbox">
+          <span class="amount-text">$250</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bracket & Total -->
+    <div class="bracket-container">
+      <span class="bracket-symbol">}</span>
+      <span class="total-callout" id="bracket-total">$3000</span>
+    </div>
+  </div>
+</div>
+
+<script>
+  function calculateTotals() {
+    let currentSum = 0;
+    let maxPossible = 0;
+
+    // Loop through all clickable cells with amount texts
+    document.querySelectorAll('.cell').forEach(cell => {
+      const amountEl = cell.querySelector('.amount-text');
+      const checkbox = cell.querySelector('.cell-checkbox');
+      
+      if (amountEl && checkbox) {
+        const val = parseInt(amountEl.textContent.replace(/[^0-9]/g, '')) || 0;
+        maxPossible += val;
+        if (checkbox.checked) {
+          currentSum += val;
+        }
+      }
+    });
+
+    // Update UI elements
+    document.getElementById('current-total').textContent = `$${currentSum.toLocaleString()}`;
+    document.getElementById('max-target').textContent = `$${maxPossible.toLocaleString()}`;
+    
+    const percentage = maxPossible > 0 ? (currentSum / maxPossible) * 100 : 0;
+    document.getElementById('progress-fill').style.width = `${percentage}%`;
+  }
+
+  function toggleCell(cellElement) {
+    const checkbox = cellElement.querySelector('.cell-checkbox');
+    if (checkbox) {
+      if (event.target !== checkbox) {
+        checkbox.checked = !checkbox.checked;
+      }
+      if (checkbox.checked) {
+        cellElement.classList.add('completed');
+      } else {
+        cellElement.classList.remove('completed');
+      }
+      calculateTotals();
+    }
+  }
+
+  // Initialize calculations on page load
+  window.onload = calculateTotals;
+</script>
+
+</body>
+</html>
