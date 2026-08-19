@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>4-Year Financial Schedule Tracker (2026–2030)</title>
+  <style>
+    :root {
+      --bg-color: #0f172a;
+      --card-bg: #1e293b;
+      --text-color: #f8fafc;
+      --accent-color: #38bdf8;
+      --completed-color: #22c55e;
+      --border-color: #334155;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .header {
+      background: var(--card-bg);
+      padding: 24px;
+      border-radius: 12px;
+      margin-bottom: 24px;
+      border: 1px solid var(--border-color);
+      position: sticky;
+      top: 10px;
+      z-index: 100;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+    }
+
+    h1 {
+      margin: 0 0 16px 0;
+      font-size: 1.3rem;
+      text-align: center;
+    }
+
+    .progress-stats {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+
+    .progress-bar-bg {
+      background: var(--border-color);
+      height: 16px;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      background: var(--completed-color);
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .calendar-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .month-card {
+      background: var(--card-bg);
+      border-radius: 8px;
+      padding: 16px;
+      border: 1px solid var(--border-color);
+    }
+
+    .month-title {
+      font-weight: bold;
+      font-size: 1.1rem;
+      margin-bottom: 12px;
+      color: var(--accent-color);
+    }
+
+    .weeks-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .week-item {
+      background: var(--bg-color);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .week-item:hover {
+      border-color: var(--accent-color);
+    }
+
+    .week-item.completed {
+      border-color: var(--completed-color);
+      background: rgba(34, 197, 94, 0.15);
+    }
+
+    .week-item.completed .amount {
+      color: var(--completed-color);
+      font-weight: bold;
+    }
+
+    .checkbox {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      border: 2px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .week-item.completed .checkbox {
+      background: var(--completed-color);
+      border-color: var(--completed-color);
+    }
+
+    .week-item.completed .checkbox::after {
+      content: '✓';
+      color: white;
+      font-size: 12px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>4-Year Horizon Vault Tracker (2026 – 2030)</h1>
+    <div class="progress-stats">
+      <span>Progress: <strong id="current-progress">$0</strong></span>
+      <span>Goal: <strong id="total-goal">$0</strong></span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-fill"></div>
+    </div>
+  </div>
+
+  <div class="calendar-grid" id="calendar-grid"></div>
+</div>
+
+<script>
+  const START_DATE = new Date(2026, 7, 1);    // Aug 2026
+  const END_DATE = new Date(2030, 8, 30);      // Sept 2030
+  const STEP_UP_DATE = new Date(2027, 8, 1);  // Sept 1, 2027 ($300 transition)
+  const STORAGE_KEY = 'tracker_state_2026_2030_v2';
+
+  let scheduleData = [];
+  let savedState = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+
+  // Build static array of schedule items
+  function buildScheduleData() {
+    scheduleData = [];
+    let currentDate = new Date(START_DATE);
+
+    // Align to first Friday
+    while (currentDate.getDay() !== 5) {
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+
+    while (currentDate <= END_DATE) {
+      const monthKey = currentDate.toLocaleString('default', { month: 'short', year: 'numeric' });
+      const weekId = currentDate.toISOString().split('T')[0];
+      const weeklyAmount = currentDate < STEP_UP_DATE ? 250 : 300;
+
+      scheduleData.push({
+        id: weekId,
+        monthKey: monthKey,
+        day: currentDate.getDate(),
+        amount: weeklyAmount
+      });
+
+      currentDate.setDate(currentDate.getDate() + 7);
+    }
+  }
+
+  // Render the interface
+  function renderGrid() {
+    const grid = document.getElementById('calendar-grid');
+    grid.innerHTML = '';
+
+    // Group items by month
+    const months = {};
+    scheduleData.forEach(item => {
+      if (!months[item.monthKey]) months[item.monthKey] = [];
+      months[item.monthKey].push(item);
+    });
+
+    for (const [month, weeks] of Object.entries(months)) {
+      const monthCard = document.createElement('div');
+      monthCard.className = 'month-card';
+
+      const title = document.createElement('div');
+      title.className = 'month-title';
+      title.innerText = month;
+      monthCard.appendChild(title);
+
+      const weeksContainer = document.createElement('div');
+      weeksContainer.className = 'weeks-container';
+
+      weeks.forEach(week => {
+        const isChecked = !!savedState[week.id];
+        const weekEl = document.createElement('div');
+        weekEl.className = `week-item ${isChecked ? 'completed' : ''}`;
+        weekEl.dataset.id = week.id;
+        weekEl.innerHTML = `
+          <span>Fri ${week.day}</span>
+          <span class="amount">$${week.amount}</span>
+          <div class="checkbox"></div>
+        `;
+
+        weekEl.addEventListener('click', () => toggleWeek(week.id));
+        weeksContainer.appendChild(weekEl);
+      });
+
+      monthCard.appendChild(weeksContainer);
+      grid.appendChild(monthCard);
+    }
+
+    calculateTotals();
+  }
+
+  // Toggle state & save
+  function toggleWeek(id) {
+    if (savedState[id]) {
+      delete savedState[id];
+    } else {
+      savedState[id] = true;
+    }
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState));
+    
+    // Update DOM directly for responsiveness
+    const weekEl = document.querySelector(`[data-id="${id}"]`);
+    if (weekEl) {
+      weekEl.classList.toggle('completed', !!savedState[id]);
+    }
+
+    calculateTotals();
+  }
+
+  // Calculate stats dynamically
+  function calculateTotals() {
+    let totalGoal = 0;
+    let currentProgress = 0;
+
+    scheduleData.forEach(item => {
+      totalGoal += item.amount;
+      if (savedState[item.id]) {
+        currentProgress += item.amount;
+      }
+    });
+
+    document.getElementById('current-progress').innerText = `$${currentProgress.toLocaleString()}`;
+    document.getElementById('total-goal').innerText = `$${totalGoal.toLocaleString()}`;
+    
+    const percentage = totalGoal > 0 ? (currentProgress / totalGoal) * 100 : 0;
+    document.getElementById('progress-fill').style.width = `${percentage}%`;
+  }
+
+  buildScheduleData();
+  renderGrid();
+</script>
+
+</body>
+</html>
